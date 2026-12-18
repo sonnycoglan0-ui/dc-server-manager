@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Dashboard</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#161920; --panel2:#1c2029; --line:#272c38; --text:#e7e9ef; --muted:#8a92a6;
+  --accent:#7b8cff; --accent2:#5d6ef0; --good:#3ecf8e; --warn:#f2b84b; --bad:#f26464; --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 12px}
+button:hover:not(:disabled){border-color:#3a4152;background:#222735}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--accent)}
+button.danger{color:var(--bad)}
+input[type=text],input[type=password],input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+input:focus{border-color:var(--accent)}
+a{color:var(--accent)}
+.muted{color:var(--muted)} .small{font-size:12px}
+.app{display:grid;grid-template-columns:260px 1fr;grid-template-rows:56px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header .brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+header .brand i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent),#3ecfcf);display:inline-block}
+header .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad)} .dot.on{background:var(--good)}
+aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px}
+aside h4{margin:6px 6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.guild{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.guild:hover{background:var(--panel2)} .guild.active{background:var(--panel2);border-color:var(--line)}
+.gicon{width:36px;height:36px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;overflow:hidden;border:1px solid var(--line)}
+.gicon img{width:100%;height:100%}
+.guild .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+main{overflow:auto;padding:22px 26px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 20px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;color:var(--muted)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)} .tab:hover{background:none;color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.tile .k{font-size:12px;color:var(--muted)} .tile .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.title{display:flex;align-items:center;gap:14px}
+.title h1{margin:0;font-size:22px}
+.hero{display:grid;grid-template-columns:220px 1fr;gap:14px}
+.ring{display:grid;place-items:center;text-align:center}
+.ring svg{display:block}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:99px}
+.catrow{display:grid;grid-template-columns:120px 1fr 60px;gap:12px;align-items:center;margin:10px 0}
+.finding{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.finding:first-child{border-top:none}
+.sev{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;height:fit-content;flex:none;text-transform:uppercase}
+.sev.high{background:#3a1a1d;color:var(--bad)} .sev.med{background:#3a2e17;color:var(--warn)} .sev.low{background:#1d2a3a;color:#8fb8ff}
+.drop{border:2px dashed #343b4b;border-radius:var(--r);padding:28px;text-align:center;transition:.15s}
+.drop.over{border-color:var(--accent);background:#1a1e2c}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.qi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;position:relative}
+.qi .prev{height:72px;display:grid;place-items:center;background:repeating-conic-gradient(#20242e 0 25%,#191c24 0 50%) 0 0/14px 14px;border-radius:8px;margin-bottom:8px}
+.qi .prev img{max-width:64px;max-height:64px}
+.qi input{width:100%;padding:5px 7px;font-size:12px}
+.qi .st{font-size:11px;margin-top:6px;min-height:15px}
+.qi .x{position:absolute;top:4px;right:4px;padding:0 6px;font-size:12px;border:none;background:none;color:var(--muted)}
+.qi.done{border-color:#24533f} .qi.error{border-color:#5a2a2e} .qi.uploading{border-color:var(--accent)}
+.st.done{color:var(--good)} .st.error{color:var(--bad)} .st.uploading{color:var(--accent)}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:12px}
+.em{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;position:relative}
+.em img{width:40px;height:40px;object-fit:contain}
+.em .nm{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.em .del{position:absolute;top:2px;right:2px;display:none;padding:0 6px;font-size:11px;border:none;background:#3a1a1d;color:var(--bad)}
+.em:hover .del{display:block}
+.meter{min-width:220px;flex:1}
+.meter .lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.banner{padding:10px 14px;border-radius:8px;background:#2a2412;border:1px solid #4d3f17;color:var(--warn);margin-bottom:14px}
+.banner.err{background:#2a1416;border-color:#5a2a2e;color:var(--bad)}
+.tree .catname{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:12px 0 4px}
+.tree .ch{padding:3px 8px;border-radius:6px} .tree .ch:hover{background:var(--panel2)}
+.role{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px}
+.role:hover{background:var(--panel2)}
+.badge{font-size:10px;padding:1px 6px;border-radius:5px;background:#3a1a1d;color:var(--bad);font-weight:700}
+.badge.bot{background:#1d2a3a;color:#8fb8ff}
+.empty{display:grid;place-items:center;height:100%;text-align:center}
+.connect{max-width:520px}
+.connect ol{padding-left:18px;color:var(--muted)} .connect li{margin:4px 0}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:8px;max-width:380px;z-index:9}
+h3{margin:0 0 10px;font-size:15px}
+textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none;font:inherit;color:inherit}
+textarea{width:100%;min-height:90px;resize:vertical}
+textarea:focus,select:focus{border-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field>label{font-size:12px;color:var(--muted)}
+.checks{display:flex;flex-direction:column;gap:6px}
+.checks label{display:flex;gap:8px;align-items:center}
+.rolepick{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:10px}
+.counts{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0} .counts b{font-size:18px;display:block}
+.botrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)} .botrow:first-child{border-top:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><i></i> Server Dashboard</div>
+    <div class="spacer"></div>
+    <a id="invite" class="small hidden" target="_blank" rel="noopener">+ Add bot to a server</a>
+    <span class="pill"><span id="sdot" class="dot"></span><span id="stext">Not connected</span></span>
+    <button id="logout" class="hidden">Disconnect</button>
+  </header>
+  <aside>
+    <h4>Servers</h4>
+    <div id="guilds"><div class="muted small" style="padding:6px">Connect a bot to see servers.</div></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAX = 256 * 1024;
+const PERMS = '8797435284528'; // View Channels, Send Messages, Embed Links, Read History, Manage Channels, Manage Server, Manage Roles, Manage + Create Expressions
+
+const S = { bot: null, guilds: [], gid: null, data: null, tab: 'overview', queue: [], running: false, paused: false, resize: true, prefix: '', filter: '' };
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-Dashboard': '1' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status, retry_after: j.retry_after });
+  return j;
+}
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 4000); }
+
+// ---------- Connection ----------
+async function init() {
+  const s = await api('GET', '/api/status');
+  setBot(s.bot);
+  if (s.bot) loadGuilds(); else renderConnect();
+}
+function setBot(bot) {
+  S.bot = bot;
+  $('#sdot').classList.toggle('on', !!bot);
+  $('#stext').textContent = bot ? `${bot.username}` : 'Not connected';
+  $('#logout').classList.toggle('hidden', !bot);
+  const inv = $('#invite');
+  inv.classList.toggle('hidden', !bot);
+  if (bot) inv.href = `https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot&permissions=${PERMS}`;
+}
+function renderConnect(err) {
+  $('#main').innerHTML = `
+  <div class="empty"><div class="card connect">
+    <h3>Connect your Discord bot</h3>
+    <ol>
+      <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> → <b>New Application</b>.</li>
+      <li>Go to <b>Bot</b> → <b>Reset Token</b> → copy it.</li>
+      <li>Paste it below. You'll then get an invite link to add the bot to any server you manage.</li>
+    </ol>
+    ${err ? `<div class="banner err">${esc(err)}</div>` : ''}
+    <div class="row"><input id="tok" type="password" placeholder="Bot token" style="flex:1" autocomplete="off"><button class="primary" id="go">Connect</button></div>
+    <p class="muted small">The token stays on this computer, in the local server's memory only. It is never written to disk.</p>
+  </div></div>`;
+  $('#go').onclick = async () => {
+    $('#go').disabled = true;
+    try { const r = await api('POST', '/api/connect', { token: $('#tok').value }); setBot(r.bot); loadGuilds(); }
+    catch (e) { renderConnect(e.message); }
+  };
+  $('#tok').onkeydown = (e) => e.key === 'Enter' && $('#go').click();
+}
+$('#logout').onclick = async () => { await api('POST', '/api/disconnect'); setBot(null); S.guilds = []; S.gid = null; renderGuilds(); renderConnect(); };
+
+// ---------- Guilds ----------
+const iconUrl = (g, size = 64) => g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=${size}` : null;
+const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 3);
+async function loadGuilds() {
+  try { S.guilds = await api('GET', '/api/guilds'); } catch (e) { return toast(e.message); }
+  renderGuilds();
+  if (!S.guilds.length) {
+    $('#main').innerHTML = `<div class="empty"><div class="card connect"><h3>The bot isn't in any servers yet</h3>
+      <p class="muted">Invite it to a server where you have <b>Manage Server</b> permission, then refresh.</p>
+      <div class="row"><a class="primary" href="${$('#invite').href}" target="_blank" rel="noopener"><button class="primary">Invite bot</button></a><button onclick="loadGuilds()">Refresh</button></div></div></div>`;
+  } else if (!S.gid) selectGuild(S.guilds[0].id);
+}
+function renderGuilds() {
+  const el = $('#guilds');
+  if (!S.guilds.length) { el.innerHTML = `<div class="muted small" style="padding:6px">${S.bot ? 'No servers yet.' : 'Connect a bot to see servers.'}</div>`; return; }
+  el.innerHTML = S.guilds.map((g) => `<div class="guild ${g.id === S.gid ? 'active' : ''}" data-id="${g.id}">
+    <div class="gicon">${iconUrl(g) ? `<img src="${iconUrl(g)}" alt="">` : esc(initials(g.name))}</div>
+    <div style="min-width:0"><div class="n">${esc(g.name)}</div><div class="muted small">${g.approximate_member_count ?? '?'} members</div></div></div>`).join('');
+  el.querySelectorAll('.guild').forEach((d) => (d.onclick = () => selectGuild(d.dataset.id)));
+}
+async function selectGuild(id) {
+  if (S.running) return toast('Wait for the current upload to finish or pause it first.');
+  S.gid = id; S.data = null; renderGuilds();
+  $('#main').innerHTML = `<div class="muted">Loading server…</div>`;
+  try { S.data = await api('GET', `/api/guild/${id}`); render(); }
+  catch (e) { $('#main').innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+}
+async function refreshGuild() { try { S.data = await api('GET', `/api/guild/${S.gid}`); render(); } catch (e) { toast(e.message); } }
+
+// ---------- Main render ----------
+function render() {
+  const { guild: g } = S.data;
+  $('#main').innerHTML = `
+    <div class="title">
+      <div class="gicon" style="width:52px;height:52px;border-radius:14px">${iconUrl(g, 128) ? `<img src="${iconUrl(g, 128)}" alt="">` : esc(initials(g.name))}</div>
+      <div><h1>${esc(g.name)}</h1><div class="muted small">${esc(g.description || 'No description')} · ID ${g.id}</div></div>
+      <div class="spacer" style="flex:1"></div><button onclick="refreshGuild()">Refresh</button>
+    </div>
+    <div class="tabs">${[['overview', 'Health & overview'], ['emojis', 'Emoji uploader'], ['structure', 'Channels & roles'], ['builder', 'Add roles & channels'], ['backup', 'Backup & restore'], ['giveaways', 'Giveaways']].map(([k, l]) => `<button class="tab ${S.tab === k ? 'active' : ''}" data-t="${k}">${l}</button>`).join('')}</div>
+    <div id="tabbody"></div>`;
+  document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => { S.tab = b.dataset.t; render(); }));
+  ({ overview: renderOverview, emojis: renderEmojis, structure: renderStructure, builder: renderBuilder, backup: renderBackup, giveaways: renderGiveaways })[S.tab]();
+}
+
+const gradeColor = (t) => t >= 85 ? 'var(--good)' : t >= 70 ? '#9bd65c' : t >= 55 ? 'var(--warn)' : t >= 40 ? '#f28c4b' : 'var(--bad)';
+function renderOverview() {
+  const h = S.data.health, st = h.stats, C = 2 * Math.PI * 58;
+  const cats = [['Security', h.categories.security], ['Activity', h.categories.activity], ['Organization', h.categories.organization], ['Customization', h.categories.customization]];
+  const tiles = [
+    ['Members', st.members.toLocaleString()], ['Online now', `${st.online.toLocaleString()} <span class="muted small">(${st.members ? Math.round(st.online / st.members * 100) : 0}%)</span>`],
+    ['Boost level', `Level ${st.tier} <span class="muted small">· ${st.boosts} boosts</span>`], ['Channels', `${st.channels} <span class="muted small">· ${st.categories} categories</span>`],
+    ['Text / voice', `${st.text} / ${st.voice}`], ['Roles', `${st.roles} <span class="muted small">· ${st.adminRoles} admin</span>`],
+    ['Emojis', `${st.emojiStatic + st.emojiAnimated} <span class="muted small">/ ${st.emojiLimit * 2}</span>`], ['Stickers', `${st.stickers} <span class="muted small">/ ${st.stickerLimit}</span>`],
+  ];
+  $('#tabbody').innerHTML = `
+    <div class="hero">
+      <div class="card ring">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="58" fill="none" stroke="var(--panel2)" stroke-width="12"/>
+          <circle cx="75" cy="75" r="58" fill="none" stroke="${gradeColor(h.total)}" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - h.total / 100)}" transform="rotate(-90 75 75)"/>
+          <text x="75" y="80" text-anchor="middle" fill="var(--text)" font-size="40" font-weight="800">${h.grade}</text>
+          <text x="75" y="102" text-anchor="middle" fill="var(--muted)" font-size="13">${h.total} / 100</text>
+        </svg>
+        <div class="muted small" style="margin-top:6px">Server health rating</div>
+      </div>
+      <div class="card">
+        <h3>Score breakdown</h3>
+        ${cats.map(([n, c]) => `<div class="catrow"><div>${n}</div><div class="bar"><span style="width:${c.score / c.max * 100}%;background:${gradeColor(c.score / c.max * 100)}"></span></div><div class="small muted" style="text-align:right">${c.score} / ${c.max}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="grid g4" style="margin-top:14px">${tiles.map(([k, v]) => `<div class="card tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:14px">
+      <h3>Recommendations <span class="muted small">(${h.findings.length})</span></h3>
+      ${h.findings.length ? h.findings.map((f) => `<div class="finding"><span class="sev ${f.sev}">${f.sev}</span><div><b>${f.area}</b> — ${esc(f.text)}</div></div>`).join('') : '<div class="muted">Nothing to fix. This server is in great shape.</div>'}
+    </div>`;
+}
+
+// ---------- Emoji uploader ----------
+function slots() {
+  const e = S.data.emojis, lim = S.data.health.stats.emojiLimit;
+  const st = e.filter((x) => !x.animated).length, an = e.filter((x) => x.animated).length;
+  return { st, an, lim, freeSt: lim - st, freeAn: lim - an };
+}
+function meter(label, used, lim) {
+  const p = Math.min(100, used / lim * 100);
+  return `<div class="meter"><div class="lbl"><span>${label}</span><span class="muted">${used} / ${lim}</span></div><div class="bar"><span style="width:${p}%;background:${p >= 100 ? 'var(--bad)' : p > 80 ? 'var(--warn)' : 'var(--accent)'}"></span></div></div>`;
+}
+function renderEmojis() {
+  const sl = slots();
+  const can = S.data.canManageEmojis;
+  $('#tabbody').innerHTML = `
+    ${can ? '' : `<div class="banner err">The bot lacks the <b>Manage Expressions</b> permission in this server. Re-invite it with the link at the top, or grant it a role with that permission.</div>`}
+    <div id="ratebanner" class="banner hidden"></div>
+    <div class="card">
+      <div class="row" style="gap:24px">${meter('Static emoji slots', sl.st, sl.lim)}${meter('Animated emoji slots', sl.an, sl.lim)}</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div id="drop" class="drop">
+        <div style="font-size:16px;font-weight:600">Drop images here</div>
+        <div class="muted small" style="margin:4px 0 12px">PNG, JPG, GIF, WebP, SVG, BMP, AVIF, ICO… anything your browser can open. Images are fitted to 128×128; animated GIFs under 256 KB stay animated.</div>
+        <div class="row" style="justify-content:center">
+          <button onclick="$('#fin').click()">Choose files</button><button onclick="$('#din').click()">Choose a folder</button>
+        </div>
+        <input id="fin" type="file" accept="image/*,.svg,.ico,.bmp,.avif,.webp" multiple class="hidden">
+        <input id="din" type="file" webkitdirectory multiple class="hidden">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="row small"><input id="rs" type="checkbox" ${S.resize ? 'checked' : ''}> Always resize to 128×128</label>
+        <input id="pf" type="text" placeholder="Name prefix (optional)" value="${esc(S.prefix)}" style="width:190px">
+        <div style="flex:1"></div>
+        <span id="qsum" class="muted small"></span>
+        <button id="clr">Clear finished</button><button id="clrall" class="danger">Clear all</button>
+        <button id="retry">Retry failed</button>
+        <button id="pause" class="hidden">Pause</button>
+        <button id="up" class="primary" ${can ? '' : 'disabled'}>Upload to ${esc(S.data.guild.name)}</button>
+      </div>
+      <div id="queue" class="qgrid"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3 style="margin:0">Existing emojis <span class="muted small">(${S.data.emojis.length})</span></h3><div style="flex:1"></div>
+      <input id="ef" type="search" placeholder="Search…" value="${esc(S.filter)}"></div>
+      <div id="emojis" class="egrid"></div>
+    </div>`;
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', async (e) => addFiles(await filesFromDrop(e.dataTransfer)));
+  $('#fin').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+  $('#din').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+  $('#rs').onchange = (e) => (S.resize = e.target.checked);
+  $('#pf').oninput = (e) => (S.prefix = e.target.value.replace(/[^A-Za-z0-9_]/g, ''));
+  $('#clr').onclick = () => { S.queue = S.queue.filter((q) => q.status !== 'done'); renderQueue(); };
+  $('#clrall').onclick = () => { if (!S.running) { S.queue = []; renderQueue(); } };
+  $('#retry').onclick = () => { S.queue.forEach((q) => q.status === 'error' && q.data && (q.status = 'ready', q.msg = '')); renderQueue(); };
+  $('#up').onclick = uploadAll;
+  $('#pause').onclick = () => { S.paused = true; $('#pause').disabled = true; };
+  $('#ef').oninput = (e) => { S.filter = e.target.value; renderExisting(); };
+  renderQueue(); renderExisting();
+}
+
+async function filesFromDrop(dt) {
+  const out = [];
+  const walk = (entry) => new Promise((res) => {
+    if (entry.isFile) entry.file((f) => { out.push(f); res(); }, res);
+    else if (entry.isDirectory) {
+      const r = entry.createReader(); const all = [];
+      const read = () => r.readEntries(async (ents) => { if (!ents.length) { await Promise.all(all.map(walk)); res(); } else { all.push(...ents); read(); } }, res);
+      read();
+    } else res();
+  });
+  const entries = [...dt.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.length) { await Promise.all(entries.map(walk)); return out; }
+  return [...dt.files];
+}
+
+function baseName(fname) {
+  let n = (S.prefix + fname.replace(/\.[^.]+$/, '')).replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').replace(/_+/g, '_');
+  if (n.length < 2) n = (n + '_emoji').replace(/^_/, '');
+  return n.slice(0, 32);
+}
+function takenNames(except) {
+  const t = new Set(S.data.emojis.map((e) => e.name.toLowerCase()));
+  S.queue.forEach((q) => q !== except && q.status !== 'done' && t.add(q.name.toLowerCase()));
+  return t;
+}
+function uniqueName(n, except) {
+  const t = takenNames(except);
+  if (!t.has(n.toLowerCase())) return n;
+  for (let i = 2; ; i++) { const s = `_${i}`; const c = n.slice(0, 32 - s.length) + s; if (!t.has(c.toLowerCase())) return c; }
+}
+
+const isImage = (f) => f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif|tiff?|jfif|apng)$/i.test(f.name);
+async function addFiles(files) {
+  const imgs = files.filter(isImage);
+  const skipped = files.length - imgs.length;
+  for (const file of imgs) {
+    const item = { id: crypto.randomUUID(), file, name: '', status: 'processing', msg: 'Processing…', data: null, animated: false };
+    item.name = uniqueName(baseName(file.name), item);
+    S.queue.push(item);
+  }
+  renderQueue();
+  if (skipped) toast(`Skipped ${skipped} non-image file(s).`);
+  for (const item of S.queue.filter((q) => q.status === 'processing')) {
+    try { Object.assign(item, await prepare(item.file)); item.status = 'ready'; item.msg = item.msg === 'Processing…' ? '' : item.msg; }
+    catch (e) { item.status = 'error'; item.msg = e.message; }
+    renderQueueItem(item);
+  }
+  renderSummary();
+}
+
+const readDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+async function decode(file) {
+  const url = URL.createObjectURL(file);
+  try { const img = new Image(); img.src = url; await img.decode(); return img; }
+  catch { throw new Error("Browser can't open this format"); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+async function prepare(file) {
+  const type = file.type || '';
+  let msg = '';
+  if (type === 'image/gif') {
+    if (file.size <= MAX) return { data: await readDataURL(file), animated: true, msg: 'Animated' };
+    msg = 'GIF > 256 KB → static frame';
+  } else if (!S.resize && /^image\/(png|jpeg|webp)$/.test(type) && file.size <= MAX) {
+    return { data: await readDataURL(file), animated: false, msg: 'Original' };
+  }
+  const img = await decode(file);
+  const w = img.naturalWidth || 128, h = img.naturalHeight || 128, sc = Math.min(128 / w, 128 / h);
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (128 - w * sc) / 2, (128 - h * sc) / 2, w * sc, h * sc);
+  return { data: c.toDataURL('image/png'), animated: false, msg };
+}
+
+function qiHtml(q) {
+  const label = { processing: 'Processing…', ready: 'Ready', uploading: 'Uploading…', done: 'Uploaded ✓', error: 'Failed' }[q.status];
+  return `<button class="x" title="Remove" ${q.status === 'uploading' ? 'disabled' : ''}>✕</button>
+    <div class="prev">${q.data ? `<img src="${q.data}" alt="">` : '<span class="muted small">…</span>'}</div>
+    <input type="text" value="${esc(q.name)}" maxlength="32" ${q.status === 'done' || q.status === 'uploading' ? 'disabled' : ''}>
+    <div class="st ${q.status}">${label}${q.msg ? ` · <span class="${q.status === 'error' ? '' : 'muted'}">${esc(q.msg)}</span>` : ''}</div>`;
+}
+function renderQueueItem(q) {
+  const el = document.querySelector(`[data-q="${q.id}"]`);
+  if (!el) return;
+  el.className = `qi ${q.status}`; el.innerHTML = qiHtml(q); bindQi(el, q);
+}
+function bindQi(el, q) {
+  el.querySelector('.x').onclick = () => { S.queue = S.queue.filter((x) => x !== q); el.remove(); renderSummary(); };
+  const inp = el.querySelector('input');
+  inp.oninput = () => { const v = inp.value.replace(/[^A-Za-z0-9_]/g, ''); if (v !== inp.value) inp.value = v; q.name = v; };
+  inp.onchange = () => { if (q.name.length < 2) q.name = uniqueName(baseName(q.file.name), q); else q.name = uniqueName(q.name, q); inp.value = q.name; };
+}
+function renderQueue() {
+  const box = $('#queue'); if (!box) return;
+  box.innerHTML = S.queue.map((q) => `<div class="qi ${q.status}" data-q="${q.id}">${qiHtml(q)}</div>`).join('');
+  S.queue.forEach((q) => bindQi(box.querySelector(`[data-q="${q.id}"]`), q));
+  renderSummary();
+}
+function renderSummary() {
+  const el = $('#qsum'); if (!el) return;
+  const c = (s) => S.queue.filter((q) => q.status === s).length;
+  const ready = S.queue.filter((q) => q.status === 'ready');
+  const sl = slots();
+  const needSt = ready.filter((q) => !q.animated).length, needAn = ready.filter((q) => q.animated).length;
+  let warn = '';
+  if (needSt > sl.freeSt || needAn > sl.freeAn) warn = ` · <span style="color:var(--warn)">not enough slots (${Math.max(0, sl.freeSt)} static, ${Math.max(0, sl.freeAn)} animated free)</span>`;
+  el.innerHTML = S.queue.length ? `${c('ready')} ready · ${c('done')} done · ${c('error')} failed${warn}` : '';
+}
+
+function renderExisting() {
+  const box = $('#emojis'); if (!box) return;
+  const f = S.filter.toLowerCase();
+  const list = S.data.emojis.filter((e) => e.name.toLowerCase().includes(f)).sort((a, b) => a.name.localeCompare(b.name));
+  box.innerHTML = list.length ? list.map((e) => `<div class="em" title=":${esc(e.name)}:">
+      ${S.data.canDeleteEmojis ? `<button class="del" data-id="${e.id}">Delete</button>` : ''}
+      <img src="https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? 'gif' : 'png'}?size=64" alt="" loading="lazy"><div class="nm">${esc(e.name)}</div></div>`).join('')
+    : `<div class="muted small">No emojis${f ? ' match' : ' yet'}.</div>`;
+  box.querySelectorAll('.del').forEach((b) => (b.onclick = async () => {
+    const e = S.data.emojis.find((x) => x.id === b.dataset.id);
+    if (!confirm(`Delete :${e.name}: from ${S.data.guild.name}? This can't be undone.`)) return;
+    try { await api('DELETE', `/api/guild/${S.gid}/emojis/${e.id}`); S.data.emojis = S.data.emojis.filter((x) => x !== e); renderEmojis(); }
+    catch (err) { toast(err.message); }
+  }));
+}
+
+async function uploadAll() {
+  if (S.running) return;
+  S.running = true; S.paused = false;
+  $('#up').disabled = true; $('#pause').classList.remove('hidden'); $('#pause').disabled = false;
+  const rb = $('#ratebanner');
+  let ok = 0, fail = 0;
+  for (const q of S.queue) {
+    if (S.paused) break;
+    if (q.status !== 'ready') continue;
+    const sl = slots();
+    if ((q.animated ? sl.freeAn : sl.freeSt) <= 0) { q.status = 'error'; q.msg = `No ${q.animated ? 'animated' : 'static'} slots left`; renderQueueItem(q); fail++; continue; }
+    q.name = uniqueName(q.name, q);
+    q.status = 'uploading'; q.msg = ''; renderQueueItem(q);
+    while (true) {
+      try {
+        const emoji = await api('POST', `/api/guild/${S.gid}/emojis`, { name: q.name, image: q.data });
+        S.data.emojis.push(emoji); q.status = 'done'; q.msg = ''; ok++;
+        break;
+      } catch (e) {
+        if (e.status === 429 && e.retry_after && !S.paused) {
+          for (let s = Math.ceil(e.retry_after); s > 0 && !S.paused; s--) {
+            rb.classList.remove('hidden'); rb.textContent = `Discord rate limit reached. Resuming in ${s}s… (this is normal for bulk emoji uploads)`;
+            await sleep(1000);
+          }
+          rb.classList.add('hidden');
+          if (S.paused) { q.status = 'ready'; break; }
+          continue;
+        }
+        q.status = 'error'; q.msg = e.message; fail++;
+        break;
+      }
+    }
+    renderQueueItem(q); renderSummary(); refreshMeters();
+  }
+  S.running = false;
+  if ($('#up')) { $('#up').disabled = !S.data.canManageEmojis; $('#pause').classList.add('hidden'); }
+  renderExisting(); refreshMeters();
+  toast(`${S.paused ? 'Paused. ' : ''}${ok} uploaded${fail ? `, ${fail} failed` : ''}.`);
+}
+function refreshMeters() {
+  const card = document.querySelector('#tabbody .card .row'); if (!card) return;
+  const sl = slots(); card.innerHTML = meter('Static emoji slots', sl.st, sl.lim) + meter('Animated emoji slots', sl.an, sl.lim);
+}
+
+// ---------- Structure ----------
+function renderStructure() {
+  const { channels, roles, guild } = S.data;
+  const icon = { 0: '#', 2: '🔊', 5: '📢', 13: '🎙', 15: '💬', 16: '🖼' };
+  const cats = channels.filter((c) => c.type === 4).sort((a, b) => a.position - b.position);
+  const kids = (pid) => channels.filter((c) => c.type !== 4 && (c.parent_id || null) === pid).sort((a, b) => a.position - b.position);
+  const chs = (list) => list.map((c) => `<div class="ch"><span class="muted">${icon[c.type] || '•'}</span> ${esc(c.name)}${c.nsfw ? ' <span class="badge">NSFW</span>' : ''}</div>`).join('');
+  const tree = (kids(null).length ? `<div class="catname">No category</div>${chs(kids(null))}` : '') + cats.map((c) => `<div class="catname">${esc(c.name)}</div>${chs(kids(c.id)) || '<div class="muted small ch">empty</div>'}`).join('');
+  const ADMIN = 1n << 3n;
+  const rl = roles.map((r) => {
+    const color = r.color ? '#' + r.color.toString(16).padStart(6, '0') : '#8a92a6';
+    const admin = (BigInt(r.permissions) & ADMIN) === ADMIN;
+    return `<div class="role"><span class="dot" style="background:${color}"></span><span>${esc(r.id === guild.id ? '@everyone' : r.name)}</span>
+      ${admin ? '<span class="badge">ADMIN</span>' : ''}${r.managed ? '<span class="badge bot">BOT</span>' : ''}${r.hoist ? '<span class="muted small">hoisted</span>' : ''}</div>`;
+  }).join('');
+  $('#tabbody').innerHTML = `<div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card tree"><h3>Channels <span class="muted small">(${channels.filter((c) => c.type !== 4).length})</span></h3>${tree}</div>
+    <div class="card"><h3>Roles <span class="muted small">(${roles.length})</span></h3>${rl}</div></div>`;
+}
+
+// ---------- Add roles & channels ----------
+const CTYPE_LABEL = { text: 'Text', voice: 'Voice', category: 'Category', announcement: 'Announcement', forum: 'Forum', stage: 'Stage' };
+function renderBuilder() {
+  const { channels, roles, guild } = S.data;
+  const cats = channels.filter((c) => c.type === 4).sort((a, b) => a.position - b.position);
+  const pickRoles = roles.filter((r) => r.id !== guild.id && !r.managed);
+  $('#tabbody').innerHTML = `
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h3>Add roles</h3>
+        <div class="field"><label>Role names (one per line to add several)</label><textarea id="rnames" placeholder="Moderator&#10;VIP&#10;Member"></textarea></div>
+        <div class="row">
+          <div class="field"><label>Color</label><input id="rcolor" type="color" value="#7b8cff" style="width:60px;height:34px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px"></div>
+          <div class="field" style="flex:1"><label>Permissions</label><select id="rpreset">
+            <option value="none">No extra permissions</option><option value="member" selected>Member (chat, react, voice)</option>
+            <option value="moderator">Moderator (kick, ban, timeout, manage messages)</option><option value="admin">Administrator (full control)</option></select></div>
+        </div>
+        <div class="checks" style="margin-bottom:12px">
+          <label><input id="rhoist" type="checkbox"> Show members separately in the member list</label>
+          <label><input id="rment" type="checkbox"> Anyone can @mention this role</label>
+        </div>
+        <button id="radd" class="primary" ${S.data.health ? '' : 'disabled'}>Create roles</button>
+        <div id="rlog"></div>
+      </div>
+      <div class="card">
+        <h3>Add channels</h3>
+        <div class="field"><label>Channel names (one per line to add several)</label><textarea id="cnames" placeholder="general&#10;memes&#10;clips"></textarea></div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Type</label><select id="ctype">${Object.entries(CTYPE_LABEL).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+          <div class="field" style="flex:1"><label>Inside category</label><select id="cparent"><option value="">No category</option>${cats.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2"><label>Topic (text, announcement, forum)</label><input id="ctopic" type="text"></div>
+          <div class="field" style="flex:1"><label>Slowmode</label><select id="cslow"><option value="0">Off</option><option value="5">5s</option><option value="10">10s</option><option value="30">30s</option><option value="60">1m</option><option value="300">5m</option><option value="3600">1h</option></select></div>
+        </div>
+        <div class="checks"><label><input id="cpriv" type="checkbox"> Private: only these roles can see it</label></div>
+        <div id="cpick" class="rolepick hidden" style="margin-top:6px">${pickRoles.length ? pickRoles.map((r) => `<label class="row small" style="gap:6px"><input type="checkbox" value="${r.id}"> ${esc(r.name)}</label>`).join('') : '<span class="muted small">No roles yet. Create some on the left.</span>'}</div>
+        <div style="margin-top:12px"><button id="cadd" class="primary">Create channels</button></div>
+        <div id="clog"></div>
+      </div>
+    </div>
+    <p class="muted small" style="margin-top:12px">The bot needs Manage Roles and Manage Channels. It can only give roles permissions it has itself, and new roles appear below the bot's own role.</p>`;
+  $('#ctype').onchange = (e) => ($('#cparent').disabled = e.target.value === 'category');
+  $('#cpriv').onchange = (e) => $('#cpick').classList.toggle('hidden', !e.target.checked);
+  $('#radd').onclick = () => builderSubmit('roles', $('#radd'), $('#rlog'), {
+    names: $('#rnames').value, color: $('#rcolor').value, preset: $('#rpreset').value, hoist: $('#rhoist').checked, mentionable: $('#rment').checked,
+  }, () => $('#rpreset').value === 'admin' && !confirm('Give these roles full Administrator? Anyone with them can do anything in the server.'));
+  $('#cadd').onclick = () => builderSubmit('channels', $('#cadd'), $('#clog'), {
+    names: $('#cnames').value, type: $('#ctype').value, parent_id: $('#cparent').value, topic: $('#ctopic').value, slowmode: $('#cslow').value,
+    private: $('#cpriv').checked, roles: [...document.querySelectorAll('#cpick input:checked')].map((i) => i.value),
+  });
+}
+async function builderSubmit(kind, btn, logEl, body, cancel) {
+  if (!body.names.trim()) return toast('Enter at least one name.');
+  if (cancel && cancel()) return;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Creating…';
+  try {
+    const r = await api('POST', `/api/guild/${S.gid}/${kind}`, body);
+    S.data = await api('GET', `/api/guild/${S.gid}`);
+    const keep = { [kind]: r.log };
+    render();
+    const el = kind === 'roles' ? $('#rlog') : $('#clog');
+    el.innerHTML = `<div class="log">${esc(keep[kind].join('\n'))}</div>`;
+  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = label; }
+}
+
+// ---------- Backup & restore ----------
+function renderBackup() {
+  const g = S.data.guild;
+  const bk = S.backup;
+  const n = bk && {
+    roles: bk.roles.filter((r) => !r.everyone).length, cats: bk.channels.filter((c) => c.type === 4).length,
+    chans: bk.channels.filter((c) => c.type !== 4).length, emojis: bk.emojis.length, bots: bk.bots.length,
+  };
+  $('#tabbody').innerHTML = `
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h3>Download a backup of ${esc(g.name)}</h3>
+        <p class="muted small">Saves roles and their permissions, categories, channels, the channel layout, channel permissions, server settings, the icon, and a list of bots. Messages and members aren't included.</p>
+        <div class="checks" style="margin:10px 0"><label><input id="bkemo" type="checkbox" checked> Include emoji images (bigger file, slower)</label></div>
+        <button id="bkdl" class="primary">Download backup</button>
+        <span id="bkst" class="muted small"></span>
+      </div>
+      <div class="card">
+        <h3>Restore a backup into ${esc(g.name)}</h3>
+        <p class="muted small">Pick a backup file. It will be rebuilt in the server selected on the left. To copy a server, add the bot to the new server, select it, then load the file here.</p>
+        <input id="bkfile" type="file" accept=".json,application/json" class="hidden">
+        <button id="bkpick">Choose backup file</button> <span class="muted small">${bk ? esc(S.backupName) : ''}</span>
+        ${bk ? `
+          <div class="counts"><div><b>${n.roles}</b><span class="muted small">roles</span></div><div><b>${n.cats}</b><span class="muted small">categories</span></div>
+          <div><b>${n.chans}</b><span class="muted small">channels</span></div><div><b>${n.emojis}</b><span class="muted small">emojis</span></div><div><b>${n.bots}</b><span class="muted small">bots</span></div></div>
+          <div class="muted small">From "${esc(bk.source.name)}", saved ${new Date(bk.createdAt).toLocaleString()}</div>
+          <div class="checks" style="margin:12px 0">
+            <label><input type="checkbox" id="ro-roles" checked> Roles and permissions</label>
+            <label><input type="checkbox" id="ro-channels" checked> Categories, channels and layout</label>
+            <label><input type="checkbox" id="ro-emojis" ${n.emojis ? 'checked' : 'disabled'}> Emojis</label>
+            <label><input type="checkbox" id="ro-settings" checked> Server settings (verification, notifications, AFK, welcome channel)</label>
+            <label><input type="checkbox" id="ro-nameIcon"> Also copy the server name and icon</label>
+            <label style="color:var(--bad)"><input type="checkbox" id="ro-wipeChannels"> Delete this server's existing channels first</label>
+            <label style="color:var(--bad)"><input type="checkbox" id="ro-wipeRoles"> Delete this server's existing roles first</label>
+          </div>
+          <button id="bkgo" class="primary">Restore into ${esc(g.name)}</button>` : ''}
+        <div id="bkprog"></div>
+      </div>
+    </div>
+    ${bk && n.bots ? `<div class="card" style="margin-top:14px">
+      <h3>Bots from the backup</h3>
+      <p class="muted small">Discord doesn't let one bot add another, so you have to invite each bot yourself. Each button opens that bot's invite page with this server and the bot's old permissions filled in.</p>
+      ${bk.bots.map((b) => `<div class="botrow"><div style="flex:1"><b>${esc(b.name)}</b> <span class="muted small">ID ${esc(b.id)}</span></div>
+        <a href="https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(b.id)}&scope=bot%20applications.commands&permissions=${encodeURIComponent(b.permissions)}&guild_id=${g.id}" target="_blank" rel="noopener"><button>Invite</button></a></div>`).join('')}
+      <p class="muted small">A few older bots use a different application ID from their bot ID. If an invite link says "unknown application", invite that bot from its own website.</p>
+    </div>` : ''}
+    <div class="card" style="margin-top:14px"><p class="muted small" style="margin:0">Restoring works best if the bot has <b>Administrator</b>, because a bot can only give roles permissions it has itself.
+      <a href="https://discord.com/oauth2/authorize?client_id=${S.bot.id}&scope=bot&permissions=8&guild_id=${g.id}" target="_blank" rel="noopener">Re-invite the bot with Administrator</a>.</p></div>`;
+
+  $('#bkdl').onclick = () => {
+    $('#bkst').textContent = ' Preparing download… (emoji images can take a minute)';
+    const a = document.createElement('a'); a.href = `/api/guild/${S.gid}/backup?emojis=${$('#bkemo').checked ? 1 : 0}`; a.click();
+    setTimeout(() => $('#bkst') && ($('#bkst').textContent = ''), 8000);
+  };
+  $('#bkpick').onclick = () => $('#bkfile').click();
+  $('#bkfile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.format !== 'discord-dashboard-backup') throw new Error('That file is not a backup from this dashboard.');
+      S.backup = data; S.backupName = f.name; renderBackup();
+    } catch (err) { toast(err.message.startsWith('That') ? err.message : 'Could not read that file: ' + err.message); }
+  };
+  if (bk) $('#bkgo').onclick = startRestore;
+}
+
+async function startRestore() {
+  const g = S.data.guild;
+  const opt = {};
+  ['roles', 'channels', 'emojis', 'settings', 'nameIcon', 'wipeChannels', 'wipeRoles'].forEach((k) => (opt[k] = $('#ro-' + k).checked));
+  if (opt.wipeChannels || opt.wipeRoles) {
+    const typed = prompt(`This permanently deletes ${[opt.wipeChannels && 'all channels (and their messages)', opt.wipeRoles && 'all roles'].filter(Boolean).join(' and ')} in "${g.name}". Type the server name to confirm:`);
+    if (typed !== g.name) return toast('Name did not match. Nothing was changed.');
+  } else if (!confirm(`Restore this backup into "${g.name}"?`)) return;
+  $('#bkgo').disabled = true;
+  const prog = $('#bkprog');
+  let jobId;
+  try { jobId = (await api('POST', `/api/guild/${S.gid}/restore`, { backup: S.backup, options: opt })).job; }
+  catch (e) { toast(e.message); $('#bkgo').disabled = false; return; }
+  S.restoring = true; const gid0 = S.gid;
+  for (;;) {
+    await sleep(1000);
+    let j; try { j = await api('GET', `/api/jobs/${jobId}`); } catch { continue; }
+    const el = S.gid === gid0 && $('#bkprog');
+    if (el) {
+      el.innerHTML = `<div style="margin-top:12px"><b>${esc(j.step || 'Starting')}</b>${j.done ? '' : ' …'}</div><div class="log" id="bklog">${esc(j.log.join('\n'))}</div>`;
+      const lg = $('#bklog'); lg.scrollTop = lg.scrollHeight;
+    }
+    if (j.done) { S.restoring = false; toast(j.error ? 'Restore stopped: ' + j.error : 'Restore finished.'); try { S.data = await api('GET', `/api/guild/${S.gid}`); } catch {} break; }
+  }
+}
+
+// ---------- Giveaways ----------
+const fmtLeft = (ms) => { if (ms <= 0) return 'ending…'; const m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
+const prizeText = (g) => `💰 ${g.prize.toLocaleString('en-US')}${g.label ? ' ' + esc(g.label) : ''}`;
+function renderGiveaways() {
+  const { channels } = S.data;
+  const cats = new Map(channels.filter((c) => c.type === 4).map((c) => [c.id, c.name]));
+  const text = channels.filter((c) => c.type === 0 || c.type === 5).sort((a, b) => (cats.get(a.parent_id) || '').localeCompare(cats.get(b.parent_id) || '') || a.position - b.position);
+  if (!text.some((c) => c.id === S.gwChannel)) S.gwChannel = (text.find((c) => /give|event|general/i.test(c.name)) || text[0])?.id;
+  $('#tabbody').innerHTML = `
+    <div id="gwbanner"></div>
+    <div class="card">
+      <h3>Host a giveaway</h3>
+      <p class="muted small" style="margin-top:0">One click posts a giveaway with a random prize between <b>100,000</b> and <b>1,000,000</b> that runs for a random <b>1 to 24 hours</b>.
+        To enter, members must send <b>10 messages</b> in this server after the giveaway starts, then click <b>Enter</b>. Each new giveaway starts everyone back at zero.</p>
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:2;margin:0"><label>Post in channel</label><select id="gwch">${text.map((c) => `<option value="${c.id}" ${c.id === S.gwChannel ? 'selected' : ''}>#${esc(c.name)}${cats.get(c.parent_id) ? ` (${esc(cats.get(c.parent_id))})` : ''}</option>`).join('')}</select></div>
+        <div class="field" style="flex:1;margin:0"><label>Prize name (optional)</label><input id="gwlabel" type="text" maxlength="40" placeholder="e.g. coins, cash, gold" value="${esc(S.gwLabel || '')}"></div>
+        <button id="gwgo" class="primary" style="padding:10px 18px" ${text.length ? '' : 'disabled'}>🎉 Host random giveaway</button>
+      </div>
+    </div>
+    <div id="gwlist" style="margin-top:14px"><div class="muted">Loading giveaways…</div></div>
+    <p class="muted small" style="margin-top:12px">Keep this dashboard running: it counts messages, handles the Enter button and picks the winner when time runs out. Messages sent while it's closed aren't counted, and an overdue giveaway ends as soon as it's running again.</p>`;
+  $('#gwch').onchange = (e) => (S.gwChannel = e.target.value);
+  $('#gwlabel').oninput = (e) => (S.gwLabel = e.target.value);
+  $('#gwgo').onclick = async () => {
+    const btn = $('#gwgo'); btn.disabled = true; btn.textContent = 'Posting…';
+    try {
+      const g = await api('POST', `/api/guild/${S.gid}/giveaways`, { channelId: $('#gwch').value, label: $('#gwlabel').value });
+      toast(`Giveaway posted: ${g.prize.toLocaleString('en-US')} for ${fmtLeft(g.endsAt - Date.now())}.`);
+    } catch (e) { toast(e.message); }
+    btn.disabled = false; btn.textContent = '🎉 Host random giveaway';
+    loadGiveaways();
+  };
+  loadGiveaways();
+  clearInterval(S.gwPoll);
+  S.gwPoll = setInterval(() => { if (S.tab === 'giveaways' && $('#gwlist')) loadGiveaways(); else clearInterval(S.gwPoll); }, 15000);
+}
+async function loadGiveaways() {
+  const gid0 = S.gid;
+  let r; try { r = await api('GET', `/api/guild/${gid0}/giveaways`); } catch (e) { return toast(e.message); }
+  if (S.gid !== gid0 || !$('#gwlist')) return;
+  const gs = r.gateway;
+  $('#gwbanner').innerHTML = gs.state === 'ready' ? '' : `<div class="banner ${gs.state === 'error' ? 'err' : ''}">${gs.state === 'error' ? esc(gs.error) : 'Connecting to Discord… The Enter button and message counting work once this is connected.'}</div>`;
+  const chName = (id) => '#' + (S.data.channels.find((c) => c.id === id)?.name || 'deleted-channel');
+  const live = r.list.filter((g) => !g.endedAt), done = r.list.filter((g) => g.endedAt);
+  const link = (g) => `https://discord.com/channels/${S.gid}/${g.channelId}/${g.messageId}`;
+  $('#gwlist').innerHTML = `
+    <div class="card"><h3>Running <span class="muted small">(${live.length})</span></h3>
+      ${live.length ? live.map((g) => `<div class="botrow">
+        <div style="flex:1"><b>${prizeText(g)}</b> <span class="muted small">in ${esc(chName(g.channelId))} · <a href="${link(g)}" target="_blank" rel="noopener">open</a></span>
+          <div class="muted small">Ends in <b>${fmtLeft(g.endsAt - Date.now())}</b> (${new Date(g.endsAt).toLocaleString()}) · <b>${g.entrants}</b> entered · ${g.qualified} have sent ${g.need}+ messages</div></div>
+        <button data-act="end" data-id="${g.id}">End now</button><button class="danger" data-act="cancel" data-id="${g.id}">Cancel</button></div>`).join('') : '<div class="muted small">No giveaway running. Click the button above to start one.</div>'}
+    </div>
+    ${done.length ? `<div class="card" style="margin-top:14px"><h3>Finished</h3>
+      ${done.map((g) => `<div class="botrow">
+        <div style="flex:1"><b>${prizeText(g)}</b> <span class="muted small">in ${esc(chName(g.channelId))} · <a href="${link(g)}" target="_blank" rel="noopener">open</a></span>
+          <div class="muted small">${g.cancelled ? 'Cancelled' : g.winner ? `Winner: <b>${esc(g.winnerName || 'user ' + g.winner)}</b>` : 'No winner (nobody entered)'} · ${g.entrants} entered · ${new Date(g.endedAt).toLocaleString()}</div></div>
+        ${!g.cancelled && g.rerollsLeft ? `<button data-act="reroll" data-id="${g.id}">Reroll</button>` : ''}</div>`).join('')}</div>` : ''}`;
+  document.querySelectorAll('#gwlist button[data-act]').forEach((b) => (b.onclick = async () => {
+    const act = b.dataset.act;
+    if (act === 'cancel' && !confirm('Cancel this giveaway? Nobody will win.')) return;
+    if (act === 'end' && !confirm('End this giveaway now and pick a winner?')) return;
+    b.disabled = true;
+    try { const g = await api('POST', `/api/giveaways/${b.dataset.id}/${act}`); toast(act === 'cancel' ? 'Giveaway cancelled.' : g.winner ? `Winner: ${g.winnerName || g.winner}` : 'Ended with no entrants.'); }
+    catch (e) { toast(e.message); }
+    loadGiveaways();
+  }));
+}
+
+init().catch((e) => renderConnect(e.message));
+</script>
+</body>
+</html>
